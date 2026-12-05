@@ -1188,6 +1188,22 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
                       wrap('C+A+D', () { // owner: short label
                         bind.sessionCtrlAltDel(sessionId: sessionId);
                       }),
+                    // OAMap 0025c: Task Manager = Ctrl+Shift+Esc (an ordinary
+                    // key, so it also works where Ctrl+Alt+Del is refused)
+                    if (pi.platform == kPeerPlatformWindows)
+                      wrap('작업관리자', () {
+                        final o = [inputModel.ctrl, inputModel.shift,
+                          inputModel.alt, inputModel.command];
+                        inputModel.ctrl = true;
+                        inputModel.shift = true;
+                        inputModel.alt = false;
+                        inputModel.command = false;
+                        inputModel.inputKey('VK_ESCAPE');
+                        inputModel.ctrl = o[0];
+                        inputModel.shift = o[1];
+                        inputModel.alt = o[2];
+                        inputModel.command = o[3];
+                      }),
                   ],
           ));
     }
