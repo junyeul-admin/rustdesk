@@ -177,6 +177,7 @@ void runMainApp(bool startService) async {
 void runMobileApp() async {
   await initEnv(kAppTypeMain);
   if (kOamapUpdateCheck) checkUpdate(); // OAMap 0006: off in our build
+  await oamapRecordDefaultOff(); // OAMap 0024: session recording off by default
   if (isAndroid) androidChannelInit();
   if (isAndroid) platformFFI.syncAndroidServiceAppDirConfigPath();
   draggablePositions.load();

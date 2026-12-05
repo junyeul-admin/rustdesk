@@ -7,6 +7,8 @@
 //
 // Turn the update check back on: --dart-define=OAMAP_UPDATE_CHECK=true
 
+import '../models/platform_model.dart';
+
 const bool kOamapUpdateCheck =
     bool.fromEnvironment('OAMAP_UPDATE_CHECK', defaultValue: false);
 
@@ -18,3 +20,21 @@ const String kOamapAppTitle =
 
 String oamapAppTitle(String upstream) =>
     kOamapAppTitle.isEmpty ? upstream : kOamapAppTitle;
+
+// OAMap add-on 0024: "Enable recording session" (Settings) is off by default.
+// Owner: upstream ships it on. Once per install we set the upstream option
+// 'enable-record-session' to 'N'; the user can still turn it on in Settings
+// and that choice is kept (the one-time mark stops us from setting it again).
+// Turn off: --dart-define=OAMAP_RECORD_DEFAULT_OFF=false
+const bool kOamapRecordDefaultOff =
+    bool.fromEnvironment('OAMAP_RECORD_DEFAULT_OFF', defaultValue: true);
+const String _kOamapRecordDoneKey = 'oamap-record-default-done';
+
+Future<void> oamapRecordDefaultOff() async {
+  if (!kOamapRecordDefaultOff) return;
+  try {
+    if (bind.mainGetLocalOption(key: _kOamapRecordDoneKey) == 'Y') return;
+    await bind.mainSetOption(key: 'enable-record-session', value: 'N');
+    await bind.mainSetLocalOption(key: _kOamapRecordDoneKey, value: 'Y');
+  } catch (_) {}
+}
