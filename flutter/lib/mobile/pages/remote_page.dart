@@ -1182,14 +1182,9 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
                     wrap('', () {
                       inputModel.inputKey('VK_RIGHT');
                     }, icon: Icons.keyboard_arrow_right),
-                    // OAMap 0025: Ctrl+Alt+Del back in the [⋯] row (the
-                    // short row had dropped it; same call as the ⋮ menu)
-                    if (!isMac)
-                      wrap('C+A+D', () { // owner: short label
-                        bind.sessionCtrlAltDel(sessionId: gFFI.sessionId);
-                      }),
-                    // OAMap 0025c: Task Manager = Ctrl+Shift+Esc (an ordinary
-                    // key, so it also works where Ctrl+Alt+Del is refused)
+                    // OAMap 0025: Task Manager = Ctrl+Shift+Esc (an ordinary
+                    // key, so it also works where Ctrl+Alt+Del is refused;
+                    // owner dropped the C+A+D key, the ⋮ menu still has it)
                     if (pi.platform == kPeerPlatformWindows)
                       wrap('작업관리자', () {
                         final o = [inputModel.ctrl, inputModel.shift,

@@ -10,7 +10,7 @@ const need = [
   ['0014', 'flutter/lib/mobile/pages/remote_page.dart', 'image: oamapCleanCursor(img),'],
   ['0015', 'flutter/lib/mobile/pages/remote_page.dart', 'oamapMuteOnStart(gFFI);'],
   ['0024', 'flutter/lib/main.dart', 'await oamapRecordDefaultOff();'],
-  ['0025', 'flutter/lib/mobile/pages/remote_page.dart', 'bind.sessionCtrlAltDel(sessionId: gFFI.sessionId);'],
+  ['0025', 'flutter/lib/mobile/pages/remote_page.dart', "wrap('작업관리자', () {"],
   ['0001', 'flutter/lib/mobile/pages/remote_page.dart', 'enableIMEPersonalizedLearning: !kOamapImeNoLearning,'],
   ['0002', 'flutter/lib/mobile/pages/remote_page.dart', '...oamapImeKeys(wrap, inputModel, isMac),'],
   ['0003', 'flutter/lib/mobile/pages/remote_page.dart', '_oamapKeeper.open();'],
