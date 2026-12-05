@@ -1186,7 +1186,7 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
                     // short row had dropped it; same call as the ⋮ menu)
                     if (!isMac)
                       wrap('C+A+D', () { // owner: short label
-                        bind.sessionCtrlAltDel(sessionId: sessionId);
+                        bind.sessionCtrlAltDel(sessionId: gFFI.sessionId);
                       }),
                     // OAMap 0025c: Task Manager = Ctrl+Shift+Esc (an ordinary
                     // key, so it also works where Ctrl+Alt+Del is refused)
