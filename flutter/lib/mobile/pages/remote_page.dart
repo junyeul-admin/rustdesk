@@ -1185,7 +1185,7 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
                     // OAMap 0025: Ctrl+Alt+Del back in the [⋯] row (the
                     // short row had dropped it; same call as the ⋮ menu)
                     if (!isMac)
-                      wrap('Ctrl+Alt+Del', () {
+                      wrap('C+A+D', () { // owner: short label
                         bind.sessionCtrlAltDel(sessionId: sessionId);
                       }),
                   ],
