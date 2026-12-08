@@ -1,0 +1,6 @@
+/target
+/provision.env
+/collectors.txt
+/server/data/
+/server/collectors.txt
+*.sec

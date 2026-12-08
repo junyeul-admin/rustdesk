@@ -1,0 +1,1 @@
+untrusted comment: REPLACE with the public key from: signify-openbsd -G -n -p release.pub -s release.sec

@@ -1,0 +1,91 @@
+# OAMap collector (oamap/collector): test and build on every push that touches it.
+# On the default branch, a version in oamap/collector/Cargo.toml that has no
+# release yet is published as release collector-v<version>, every file signed
+# with the OAMAP_COLLECTOR_SIGN_KEY secret. The routers in the field pick it up
+# on their next daily check (router/oamap-collector-update) - nothing else to do.
+# To ship a change: bump "version" in Cargo.toml and push to the default branch.
+name: OAMap collector
+
+on:
+  push:
+    paths:
+      - "oamap/collector/**"
+      - ".github/workflows/oamap-collector.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Test
+        working-directory: oamap/collector
+        run: |
+          cargo test --locked
+          sh -n router/oamap-collector-update
+          bash -n provision.sh
+          python3 -m py_compile server/receiver.py
+
+      - name: Build static binaries
+        working-directory: oamap/collector
+        run: |
+          mkdir -p ../../dist
+          for pair in aarch64:aarch64-unknown-linux-musl armv7:armv7-unknown-linux-musleabihf x86_64:x86_64-unknown-linux-musl; do
+            arch=${pair%%:*}; target=${pair#*:}
+            rustup target add "$target"
+            var=$(echo "$target" | tr 'a-z-' 'A-Z_')
+            env "CARGO_TARGET_${var}_LINKER=rust-lld" cargo build --locked --release --target "$target"
+            cp "target/$target/release/oamap-collector" "../../dist/oamap-collector-$arch"
+          done
+          cp router/oamap-collector-update ../../dist/oamap-collector-update.sh
+          ls -la ../../dist
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: oamap-collector
+          path: dist/
+
+  release:
+    needs: build
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: oamap-collector
+          path: dist
+
+      - name: Sign and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGN_KEY: ${{ secrets.OAMAP_COLLECTOR_SIGN_KEY }}
+        run: |
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' oamap/collector/Cargo.toml | head -n 1)
+          TAG="collector-v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG already released - bump version in oamap/collector/Cargo.toml to ship a new one"
+            exit 0
+          fi
+          if [ -z "$SIGN_KEY" ]; then
+            echo "::error::secret OAMAP_COLLECTOR_SIGN_KEY is not set - see oamap/collector/README.md"
+            exit 1
+          fi
+          sudo apt-get install -y signify-openbsd >/dev/null
+          umask 077
+          printf '%s\n' "$SIGN_KEY" > "$RUNNER_TEMP/sign.sec"
+          for f in dist/*; do
+            signify-openbsd -S -s "$RUNNER_TEMP/sign.sec" -m "$f" -x "$f.sig"
+            # Fails if the secret does not belong to the key the routers carry.
+            signify-openbsd -V -q -p oamap/collector/release.pub -m "$f" -x "$f.sig"
+          done
+          rm -f "$RUNNER_TEMP/sign.sec"
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "OAMap collector $VERSION" \
+            --notes "Routers install this on their next daily update check."

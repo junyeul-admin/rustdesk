@@ -1,0 +1,65 @@
+#!/bin/sh
+# OAMap collector self-update. cron runs it once a day (and once after boot).
+# Takes the newest GitHub release tagged collector-v*, installs it only if its
+# usign/signify signature matches $KEY and it passes self-test. The previous
+# binary stays as $BIN.prev; "oamap-collector-update rollback" puts it back.
+# This script updates itself the same way.
+set -u
+
+REPO="junyeul-admin/rustdesk"
+DIR=/etc/oamap-collector
+BIN=/usr/bin/oamap-collector
+SELF=/usr/bin/oamap-collector-update
+CONF="$DIR/collector.conf"
+KEY="$DIR/release.pub"
+TMP=/tmp/oamap-collector-update
+
+log() { logger -t oamap-collector-update "$*"; echo "$*"; }
+
+if [ "${1:-}" = rollback ]; then
+	[ -x "$BIN.prev" ] || { log "no previous version"; exit 1; }
+	cp "$BIN.prev" "$BIN.new" && mv "$BIN.new" "$BIN"
+	echo rollback > "$DIR/release"
+	log "rolled back to $("$BIN" version)"
+	exit 0
+fi
+
+case "$(uname -m)" in
+	aarch64) ARCH=aarch64 ;;
+	armv7*) ARCH=armv7 ;;
+	x86_64) ARCH=x86_64 ;;
+	*) log "unsupported cpu $(uname -m)"; exit 1 ;;
+esac
+
+# Fetch $1 (asset name) of $TAG and check its signature; result in $TMP/$1.
+fetch() {
+	url="https://github.com/$REPO/releases/download/$TAG/$1"
+	curl -fsSL --max-time 300 -o "$TMP/$1" "$url" &&
+		curl -fsSL --max-time 60 -o "$TMP/$1.sig" "$url.sig" || { log "download failed: $1"; return 1; }
+	usign -V -q -m "$TMP/$1" -x "$TMP/$1.sig" -p "$KEY" || { log "SIGNATURE CHECK FAILED: $TAG/$1 - not installed"; return 1; }
+	chmod 755 "$TMP/$1"
+}
+
+rm -rf "$TMP"
+mkdir -p "$TMP"
+curl -fsS --max-time 60 -o "$TMP/releases.json" \
+	"https://api.github.com/repos/$REPO/releases?per_page=30" || { log "release list failed"; exit 1; }
+TAG=$(jsonfilter -i "$TMP/releases.json" -e '@[*].tag_name' | grep '^collector-v[0-9]' | head -n 1)
+[ -n "$TAG" ] || { log "no collector release found"; exit 1; }
+
+if [ "$TAG" = "$(cat "$DIR/release" 2>/dev/null)" ] && [ -x "$BIN" ]; then
+	log "up to date ($TAG)"
+	exit 0
+fi
+
+fetch "oamap-collector-$ARCH" || exit 1
+"$TMP/oamap-collector-$ARCH" self-test --config "$CONF" >/dev/null 2>&1 || { log "$TAG self-test failed - not installed"; exit 1; }
+[ -x "$BIN" ] && cp "$BIN" "$BIN.prev"
+cp "$TMP/oamap-collector-$ARCH" "$BIN.new" && mv "$BIN.new" "$BIN" || { log "install failed"; exit 1; }
+echo "$TAG" > "$DIR/release"
+log "installed $TAG"
+
+if fetch oamap-collector-update.sh && sh -n "$TMP/oamap-collector-update.sh"; then
+	cp "$TMP/oamap-collector-update.sh" "$SELF.new" && mv "$SELF.new" "$SELF"
+fi
+rm -rf "$TMP"

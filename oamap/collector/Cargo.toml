@@ -1,0 +1,16 @@
+[package]
+name = "oamap-collector"
+version = "0.1.0"
+edition = "2021"
+description = "OAMap network collector: finds every device on the LAN it is plugged into, no agent on the devices"
+publish = false
+
+# Standalone: not a member of the RustDesk workspace, no third-party crates.
+[workspace]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
